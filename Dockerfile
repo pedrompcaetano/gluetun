@@ -304,5 +304,7 @@ RUN apk add --no-cache --update -l wget && \
     mv /usr/sbin/openvpn /usr/sbin/openvpn2.7 && \
     rm -rf /var/cache/apk/* /etc/openvpn/*.sh /usr/lib/openvpn/plugins/openvpn-plugin-down-root.so && \
     deluser openvpn && \
+    addgroup -g 1000 nonrootuser && \
+    adduser -D -H -u 1000 -G nonrootuser -s /sbin/nologin nonrootuser && \
     mkdir /gluetun
 COPY --from=build /tmp/gobuild/entrypoint /gluetun-entrypoint
