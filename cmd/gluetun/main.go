@@ -28,6 +28,7 @@ import (
 	"github.com/qdm12/gluetun/internal/configuration/sources/secrets"
 	"github.com/qdm12/gluetun/internal/constants"
 	copenvpn "github.com/qdm12/gluetun/internal/constants/openvpn"
+	constvpn "github.com/qdm12/gluetun/internal/constants/vpn"
 	"github.com/qdm12/gluetun/internal/dns"
 	"github.com/qdm12/gluetun/internal/firewall"
 	"github.com/qdm12/gluetun/internal/healthcheck"
@@ -327,15 +328,19 @@ func _main(ctx context.Context, buildInfo models.BuildInformation,
 		return fmt.Errorf("creating directories: %w", err)
 	}
 
-	const defaultUsername = "nonrootuser"
-	nonRootUsername, err := alpineConf.CreateUser(defaultUsername, puid, pgid)
-	if err != nil {
-		return fmt.Errorf("creating user: %w", err)
+	// OpenVPN is the only VPN type running as a non-root OS user,
+	// so only it needs a user entry appended to /etc/passwd.
+	if allSettings.VPN.Type == constvpn.OpenVPN {
+		const defaultUsername = "nonrootuser"
+		nonRootUsername, err := alpineConf.CreateUser(defaultUsername, puid, pgid)
+		if err != nil {
+			return fmt.Errorf("creating user: %w", err)
+		}
+		if nonRootUsername != defaultUsername {
+			logger.Info("using existing username " + nonRootUsername + " corresponding to user id " + fmt.Sprint(puid))
+		}
+		allSettings.VPN.OpenVPN.ProcessUser = nonRootUsername
 	}
-	if nonRootUsername != defaultUsername {
-		logger.Info("using existing username " + nonRootUsername + " corresponding to user id " + fmt.Sprint(puid))
-	}
-	allSettings.VPN.OpenVPN.ProcessUser = nonRootUsername
 
 	if err := routingConf.Setup(); err != nil {
 		if strings.Contains(err.Error(), "operation not permitted") {
