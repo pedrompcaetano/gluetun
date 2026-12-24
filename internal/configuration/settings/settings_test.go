@@ -64,9 +64,10 @@ func Test_Settings_String(t *testing.T) {
 |   ├── Caching: yes
 |   ├── IPv6: no
 |   ├── Update period: every 24h0m0s
-|   └── DNS filtering settings:
-|       ├── Block malicious: yes
-|       └── Block ads: no
+|   ├── DNS filtering settings:
+|   |   ├── Block malicious: yes
+|   |   └── Block ads: no
+|   └── Resolv.conf file path: /etc/resolv.conf
 ├── Firewall settings:
 |   ├── Enabled: yes
 |   └── Iptables settings:
@@ -220,6 +221,16 @@ func Test_Settings_Read(t *testing.T) {
 					Wireguard: Wireguard{
 						PersistentKeepaliveInterval: new(25 * time.Second),
 					},
+				},
+			},
+		},
+		"dns_resolv_conf_path": {
+			environ: []string{
+				"DNS_RESOLV_CONF_PATH=/tmp/Resolv.Conf",
+			},
+			expected: Settings{
+				DNS: DNS{
+					ResolvConfPath: "/tmp/Resolv.Conf",
 				},
 			},
 		},

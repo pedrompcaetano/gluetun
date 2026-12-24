@@ -225,7 +225,9 @@ func _main(ctx context.Context, buildInfo models.BuildInformation,
 	// forwards queries to the DNS server of the host, which is outside of this
 	// network namespace and therefore outside of the VPN tunnel.
 	// See https://github.com/qdm12/gluetun/issues/3607
-	err = nameserver.UseDNSSystemWide(nameserver.SettingsSystemDNS{})
+	err = nameserver.UseDNSSystemWide(nameserver.SettingsSystemDNS{
+		ResolvPath: allSettings.DNS.ResolvConfPath,
+	})
 	if err != nil {
 		return fmt.Errorf("using internal DNS server system wide: %w", err)
 	}

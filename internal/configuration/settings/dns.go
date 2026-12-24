@@ -63,11 +63,18 @@ type DNS struct {
 	// from /etc/resolv.conf. For example if you use your own DNS server at 55.66.77.88,
 	// then you can set this to 55.66.77.88/32.
 	PublicNameserverCIDRsAsLocal []netip.Prefix `json:"public_nameserver_cidrs_as_local"`
+	// ResolvConfPath is the path to the resolver configuration file rewritten to
+	// point to the internal DNS server. It defaults to /etc/resolv.conf.
+	ResolvConfPath string `json:"resolv_conf_path"`
 }
 
 func (d DNS) validate() (err error) {
 	if !helpers.IsOneOf(d.UpstreamType, DNSUpstreamTypeDot, DNSUpstreamTypeDoh, DNSUpstreamTypePlain) {
 		return fmt.Errorf("DNS upstream type is not valid: %s", d.UpstreamType)
+	}
+
+	if d.ResolvConfPath == "" {
+		return fmt.Errorf("resolv.conf path is empty")
 	}
 
 	if !*d.ServerEnabled {
@@ -175,6 +182,7 @@ func (d *DNS) Copy() (copied DNS) {
 		UpstreamPlainAddresses:       gosettings.CopySlice(d.UpstreamPlainAddresses),
 		PublicNamesAsLocal:           gosettings.CopySlice(d.PublicNamesAsLocal),
 		PublicNameserverCIDRsAsLocal: gosettings.CopySlice(d.PublicNameserverCIDRsAsLocal),
+		ResolvConfPath:               d.ResolvConfPath,
 	}
 }
 
@@ -194,6 +202,7 @@ func (d *DNS) overrideWith(other DNS) {
 	d.PublicNamesAsLocal = gosettings.OverrideWithSlice(d.PublicNamesAsLocal, other.PublicNamesAsLocal)
 	d.PublicNameserverCIDRsAsLocal = gosettings.OverrideWithSlice(d.PublicNameserverCIDRsAsLocal,
 		other.PublicNameserverCIDRsAsLocal)
+	d.ResolvConfPath = gosettings.OverrideWithComparable(d.ResolvConfPath, other.ResolvConfPath)
 }
 
 func (d *DNS) setDefaults() {
@@ -213,6 +222,8 @@ func (d *DNS) setDefaults() {
 	d.Blacklist.setDefaults()
 	d.PublicNamesAsLocal = gosettings.DefaultSlice(d.PublicNamesAsLocal, []string{})
 	d.PublicNameserverCIDRsAsLocal = gosettings.DefaultSlice(d.PublicNameserverCIDRsAsLocal, []netip.Prefix{})
+	const defaultResolvConfPath = "/etc/resolv.conf"
+	d.ResolvConfPath = gosettings.DefaultComparable(d.ResolvConfPath, defaultResolvConfPath)
 }
 
 func defaultDNSProviders() []string {
@@ -283,6 +294,8 @@ func (d DNS) toLinesNode() (node *gotree.Node) {
 			strings.Join(prefixes, ", "))
 	}
 
+	node.Appendf("Resolv.conf file path: %s", d.ResolvConfPath)
+
 	return node
 }
 
@@ -332,6 +345,8 @@ func (d *DNS) read(r *reader.Reader) (err error) {
 	if err != nil {
 		return err
 	}
+
+	d.ResolvConfPath = r.String("DNS_RESOLV_CONF_PATH", reader.ForceLowercase(false))
 
 	return nil
 }
